@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rocket Ligue — Football en voitures</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#fff;font-family:system-ui,Arial;touch-action:none}canvas{display:block}
+#hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#071827dc;border:1px solid #ffffff35;border-radius:16px;padding:9px 18px;font-weight:900;z-index:2;pointer-events:none}
+#score{font-size:clamp(24px,5vw,36px)}#clock{font-size:20px;min-width:68px;text-align:center}#announce{position:fixed;top:82px;left:50%;transform:translateX(-50%);font-weight:1000;font-size:clamp(22px,5vw,38px);letter-spacing:3px;text-shadow:0 3px 15px #000;z-index:2;pointer-events:none;white-space:nowrap}
+#boost{position:fixed;right:18px;bottom:18px;width:160px;z-index:2;text-align:center;font-size:11px;letter-spacing:2px;pointer-events:none}#bar{height:11px;background:#06111e;border:1px solid #ffffff66;border-radius:12px;overflow:hidden;margin-top:6px}#fill{height:100%;width:100%;background:linear-gradient(90deg,#24aaff,#8cf5ff)}
+#help{position:fixed;left:14px;bottom:14px;background:#071827cf;border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;font-size:11px;line-height:1.55;z-index:2;pointer-events:none}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#16405cdd,#020812f2);z-index:5;padding:18px}.panel{max-width:510px;width:95%;text-align:center;padding:32px 25px;border:1px solid #ffffff35;border-radius:24px;background:#081827ed;box-shadow:0 20px 70px #0009}.logo{font-size:clamp(40px,10vw,66px);font-weight:1000;letter-spacing:-3px}.logo span{color:#42c4ff}.sub{color:#b8cddd;margin:12px 0 24px;line-height:1.5}button{border:0;border-radius:14px;padding:14px 22px;font-size:16px;font-weight:900;background:linear-gradient(110deg,#5bd3ff,#a5f2ff);color:#061321;touch-action:none}
+#mobile{display:none;position:fixed;inset:auto 0 12px;z-index:4;justify-content:space-between;padding:0 12px;pointer-events:none}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px);gap:5px;pointer-events:auto}.actions{display:flex;gap:7px;align-items:end;pointer-events:auto}.touch{width:53px;height:53px;border-radius:16px;background:#09233bd9;color:white;border:1px solid #ffffff66;font-size:20px;font-weight:900;padding:0}.touch.big{width:65px;height:65px;background:#0879b8e8}.empty{visibility:hidden}
+@media(pointer:coarse){#mobile{display:flex}#help{display:none}#boost{bottom:155px;right:14px;width:125px}}
+</style></head><body>
+<div id="hud"><span style="color:#36b9ff">BLEUS</span><span id="score">0 - 0</span><span style="color:#ff994b">ORANGES</span><span id="clock">03:00</span></div>
+<div id="announce">PRÊT ?</div><div id="boost">BOOST <div id="bar"><div id="fill"></div></div></div>
+<div id="help">ZQSD / WASD : conduire · ESPACE : sauter<br>MAJ : turbo · R : replacer la voiture</div>
+<div id="mobile">
+ <div class="pad">
+  <button class="touch empty"></button><button class="touch" data-key="forward">▲</button><button class="touch empty"></button>
+  <button class="touch" data-key="left">◀</button><button class="touch" data-key="back">▼</button><button class="touch" data-key="right">▶</button>
+ </div>
+ <div class="actions"><button class="touch" data-key="jump">↟</button><button class="touch big" data-key="boost">⚡</button></div>
+</div>
+<div id="menu"><div class="panel"><div class="logo">ROCKET <span>LIGUE</span></div><div class="sub">Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b></div><button id="play">LANCER LE MATCH</button><div class="sub" style="font-size:12px;margin:18px 0 0">Jouable au clavier et sur écran tactile.</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc7df);scene.fog=new THREE.Fog(0x9bc7df,75,145);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,250);
+camera.position.set(0,43,48);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.insertBefore(renderer.domElement,document.body.firstChild);
+scene.add(new THREE.HemisphereLight(0xe8f7ff,0x31523b,2.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-25,45,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const mat=(c,rough=.65,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const grass=mat(0x168447),line=mat(0xe7fff0),wall=mat(0x16344b),blue=mat(0x087ec5,.28,.35),orange=mat(0xf07825,.28,.28),glass=mat(0x9edcf0,.22,.35),rubber=mat(0x10151c),rim=mat(0xb9c7d0,.3,.65),white=mat(0xf6f7f2,.45),dark=mat(0x17202b,.5),netmat=new THREE.MeshBasicMaterial({color:0xc9e7f2,wireframe:true,transparent:true,opacity:.22});
+const field=new THREE.Mesh(new THREE.BoxGeometry(54,.8,34),grass);field.position.y=-.55;field.receiveShadow=true;scene.add(field);
+for(let i=-4;i<5;i++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(5.4,.015,33.8),mat(i%2?0x188c4b:0x147b42));stripe.position.set(i*5.4,-.13,0);scene.add(stripe)}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function lineSeg(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const o=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.12),line);o.position.set((x1+x2)/2,-.12,(z1+z2)/2);o.rotation.y=-Math.atan2(dz,dx);scene.add(o)}
+lineSeg(-26,-16,26,-16);lineSeg(-26,16,26,16);lineSeg(-26,-16,-26,16);lineSeg(26,-16,26,16);
+const circle=new THREE.Mesh(new THREE.RingGeometry(5.95,6.08,64),line);circle.rotation.x=-Math.PI/2;circle.position.y=-.1;scene.add(circle);
+const dot=new THREE.Mesh(new THREE.CircleGeometry(.18,20),line);dot.rotation.x=-Math.PI/2;dot.position.y=-.09;scene.add(dot);
+lineSeg(0,-16,0,16);
+for(const x of [-26,26]){box(.7,3,34,wall,x,1,0);box(.7,3,34,wall,x,1,0)}
+// side walls and end walls with a gap for each goal
+box(54,2,.7,wall,0,.8,-17);box(54,2,.7,wall,0,.8,17);
+for(const x of [-27,27]){for(const z of [-12,12])box(.7,2,10,wall,x,.8,z)}
+// Goal mouths extend beyond the end line, with visible frames and netting.
+function goal(x,color){const zW=10,depth=5,sign=x<0?-1:1,gm=mat(color,.35,.25);
+ const backX=x+sign*depth;box(depth,.18,zW,netmat, (x+backX)/2,1.5,0);
+ box(.25,3,.25,gm,x,1.5,-zW/2);box(.25,3,.25,gm,x,1.5,zW/2);box(.25,.25,zW,gm,x,3,0);
+ for(let i=0;i<=8;i++){const z=-zW/2+i*zW/8;const v=box(depth,.035,.035,netmat,(x+backX)/2,.1,z);v.rotation.y=0}
+ for(let i=0;i<=5;i++){const xx=x+sign*i*depth/5;box(.035,2.8,zW,netmat,xx,1.4,0)}
+}
+goal(-27,0x37bfff);goal(27,0xff963f);
+// arena lights / distant stands
+for(let x of [-1,1])for(let z of [-1,1]){const pole=box(.35,9,.35,mat(0x30475a),x*30,4.2,z*19);const lamp=new THREE.PointLight(0xd8f3ff,35,38);lamp.position.set(x*30,9,z*19);scene.add(lamp)}
+// decorative crowd blocks
+for(let s of [-1,1]){for(let i=0;i<24;i++){const b=box(1.05,1.2+Math.random()*1.5,.7,mat([0x28516b,0x4d7186,0x29435b,0x8c644b][i%4]),-24+i*2,s*20);b.position.y=.2+b.geometry.parameters.height/2}}
+function makeCar(color,x,z,heading,team,player=false){const root=new THREE.Group();scene.add(root);root.position.set(x,0,z);root.rotation.y=heading;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.7,.72,1.55),color);body.position.y=.72;body.castShadow=true;root.add(body);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,1.48),color);hood.position.set(.82,1.03,0);hood.castShadow=true;root.add(hood);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.25,.72,1.28),glass);cabin.position.set(-.25,1.27,0);cabin.castShadow=true;root.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.05,.12,1.18),color);roof.position.set(-.25,1.66,0);root.add(roof);
+ const bumper=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,1.62),dark);bumper.position.set(1.38,.55,0);root.add(bumper);
+ for(const xx of [-.9,.92])for(const zz of [-.86,.86]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.22,16),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(xx,.43,zz);wheel.castShadow=true;root.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,12),rim);hub.rotation.x=Math.PI/2;hub.position.copy(wheel.position);root.add(hub)}
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,1.56),team==='blue'?mat(0x9ce8ff):mat(0xffd0a1));stripe.position.set(-.35,1.64,0);root.add(stripe);
+ const head=mat(0xeaffff,.3),tail=mat(0xff3737,.3);for(let zz of [-.48,.48]){const h=new THREE.Mesh(new THREE.BoxGeometry(.08,.18,.28),head);h.position.set(1.37,.78,zz);root.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.08,.16,.28),tail);t.position.set(-1.37,.72,zz);root.add(t)}
+ const glow=new THREE.PointLight(team==='blue'?0x31baff:0xff8a35,player?2.2:1,5);glow.position.y=.7;root.add(glow);
+ return {root,vel:new THREE.Vector3(),team,player,boost:100,grounded:true,jumpV:0,heading,aiPhase:Math.random()*5};
+}
+const cars=[makeCar(blue,-15,0,Math.PI/2,'blue',true),makeCar(blue,-9,-8,Math.PI/2,'blue'),makeCar(orange,15,0,-Math.PI/2,'orange'),makeCar(orange,9,8,-Math.PI/2,'orange')];
+const ballGroup=new THREE.Group();scene.add(ballGroup);const ball=new THREE.Mesh(new THREE.SphereGeometry(1.15,32,24),white);ball.castShadow=true;ballGroup.add(ball);
+for(let i=0;i<5;i++){const patch=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),dark);const a=i*2*Math.PI/5;patch.position.set(Math.cos(a)*.95,.38*Math.sin(a*2),Math.sin(a)*.95);ballGroup.add(patch)}
+const ballVel=new THREE.Vector3(0,0,0);let scoreB=0,scoreO=0,time=180,playing=false,ended=false,announceTimer=0;
+const keys={};const pressed={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyR'&&playing)resetCar(cars[0])});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys['touch_'+k]=true};const off=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,off))});
+const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){c.root.position.set(c.team==='blue'?-15:15,c.team==='blue'?0:0,c.player?0:(c.team==='blue'?-8:8));c.root.rotation.y=c.team==='blue'?Math.PI/2:-Math.PI/2;c.vel.set(0,0,0);c.jumpV=0;c.grounded=true}
+function resetBall(){ballGroup.position.set(0,1.15,0);ballVel.set(0,0,0)}
+function announce(t,d=1.5){$('announce').textContent=t;announceTimer=d}
+function resetKickoff(){resetBall();cars.forEach(resetCar);cars[1].root.position.z=-8;cars[3].root.position.z=8;announce('ENGAGEZ-VOUS !',1.8)}
+function start(){playing=true;ended=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';$('menu').style.display='none';resetKickoff()}
+$('play').addEventListener('click',start);
+function score(team){if(team==='blue')scoreB++;else scoreO++;$('score').textContent=scoreB+' - '+scoreO;announce(team==='blue'?'BUT DES BLEUS !':'BUT DES ORANGES !',2.2);setTimeout(()=>{if(playing)resetKickoff()},1100)}
+const clock=new THREE.Clock();
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function drive(c,dt){let forward=0,turn=0,boost=false,jump=false;
+ if(c.player){forward=(down('KeyW','ArrowUp','KeyZ','touch_forward')?1:0)-(down('KeyS','ArrowDown','touch_back')?1:0);turn=(down('KeyD','ArrowRight','touch_right')?1:0)-(down('KeyA','ArrowLeft','KeyQ','touch_left')?1:0);boost=down('ShiftLeft','ShiftRight','touch_boost');jump=down('Space','touch_jump')}
+ else {const target=ballGroup.position.clone();if(c.team==='blue')target.x+=7;else target.x-=7;const desired=Math.atan2(-(target.z-c.root.position.z),target.x-c.root.position.x);let diff=((desired-c.root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;turn=clamp(diff*2.2,-1,1);forward=Math.abs(diff)>2.35?-.35:1;boost=c.vel.length()<13&&Math.random()<.008}
+ const speed=c.vel.length();const steerFactor=.35+Math.min(speed/10,1)*.7;c.root.rotation.y-=turn*2.25*steerFactor*dt;
+ const dir=new THREE.Vector3(Math.cos(c.root.rotation.y),0,-Math.sin(c.root.rotation.y));
+ if(forward!==0)c.vel.addScaledVector(dir,forward*(boost&&c.boost>0?34:19)*dt);
+ c.vel.multiplyScalar(Math.pow(forward===0?.985:.992,dt*60));
+ if(boost&&c.boost>0){c.vel.addScaledVector(dir,27*dt);c.boost=Math.max(0,c.boost-26*dt)}else c.boost=Math.min(100,c.boost+9*dt);
+ const max=boost?27:18;if(c.vel.length()>max)c.vel.setLength(max);
+ c.root.position.addScaledVector(c.vel,dt);
+ if(jump&&c.grounded){c.jumpV=8.5;c.grounded=false}
+ c.jumpV-=19*dt;c.root.position.y+=c.jumpV*dt;if(c.root.position.y<=0){c.root.position.y=0;c.jumpV=0;c.grounded=true}
+ c.root.position.x=clamp(c.root.position.x,-25.1,25.1);c.root.position.z=clamp(c.root.position.z,-15.1,15.1);
+}
+function collide(){for(const c of cars){const p=c.root.position;const dx=ballGroup.position.x-p.x,dz=ballGroup.position.z-p.z,dy=ballGroup.position.y-(p.y+0.9);const dist=Math.hypot(dx,dz);if(dist<2.35&&Math.abs(dy)<2.1){let nx=dx/(dist||1),nz=dz/(dist||1);const impact=Math.max(0,11-c.vel.dot(new THREE.Vector3(nx,0,nz)));ballVel.x+=nx*(5+impact*.65)+c.vel.x*.22;ballVel.z+=nz*(5+impact*.65)+c.vel.z*.22;ballVel.y=Math.max(ballVel.y,2.2+Math.max(0,c.jumpV)*.35);const push=2.35-dist;p.x-=nx*push*.3;p.z-=nz*push*.3}}
+ // ball with arena side walls
+ if(ballGroup.position.z>15.1){ballGroup.position.z=15.1;ballVel.z=-Math.abs(ballVel.z)*.78}
+ if(ballGroup.position.z< -15.1){ballGroup.position.z=-15.1;ballVel.z=Math.abs(ballVel.z)*.78}
+ if(ballGroup.position.y<1.15){ballGroup.position.y=1.15;ballVel.y=Math.abs(ballVel.y)*.72;if(Math.abs(ballVel.y)<1.2)ballVel.y=0}
+ // end walls stop the ball except inside goal opening
+ if(ballGroup.position.x>26.2&&Math.abs(ballGroup.position.z)>5){ballGroup.position.x=26.2;ballVel.x=-Math.abs(ballVel.x)*.75}
+ if(ballGroup.position.x< -26.2&&Math.abs(ballGroup.position.z)>5){ballGroup.position.x=-26.2;ballVel.x=Math.abs(ballVel.x)*.75}
+ if(ballGroup.position.x>29.5&&Math.abs(ballGroup.position.z)<5&&ballGroup.position.y<3.2){score('blue')}
+ if(ballGroup.position.x< -29.5&&Math.abs(ballGroup.position.z)<5&&ballGroup.position.y<3.2){score('orange')}
+ // crossbar / back of goal
+ if(Math.abs(ballGroup.position.z)<5&&ballGroup.position.y>3.1&&Math.abs(ballGroup.position.x)>26){ballGroup.position.y=3.1;ballVel.y=-Math.abs(ballVel.y)*.6}
+ if(ballGroup.position.x> -34&&ballGroup.position.x< -28&&Math.abs(ballGroup.position.z)<5){ballGroup.position.x=Math.max(ballGroup.position.x,-32);ballVel.x=Math.abs(ballVel.x)*.6}
+ if(ballGroup.position.x<34&&ballGroup.position.x>28&&Math.abs(ballGroup.position.z)<5){ballGroup.position.x=Math.min(ballGroup.position.x,32);ballVel.x=-Math.abs(ballVel.x)*.6}
+}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);
+ if(playing&&!ended){time-=dt;if(time<=0){time=0;playing=false;ended=true;announce(scoreB===scoreO?'MATCH NUL !':scoreB>scoreO?'VICTOIRE DES BLEUS !':'VICTOIRE DES ORANGES !',99);$('menu').style.display='grid';document.querySelector('.sub').innerHTML='Score final : <b>'+scoreB+' - '+scoreO+'</b><br><br>Une revanche ?';$('play').textContent='REJOUER'}
+ cars.forEach(drive);collide();ballVel.y-=9.8*dt;ballGroup.position.addScaledVector(ballVel,dt);ballVel.multiplyScalar(Math.pow(.995,dt*60));ballGroup.rotation.x+=ballVel.z*dt/1.15;ballGroup.rotation.z-=ballVel.x*dt/1.15;
+ if(announceTimer>0){announceTimer-=dt;if(announceTimer<=0)$('announce').textContent=''}
+ $('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0');$('fill').style.width=cars[0].boost+'%';
+ }
+ const player=cars[0].root.position;const target=new THREE.Vector3(player.x*.35,0,player.z*.25);camera.position.x+=(target.x-camera.position.x)*.025;camera.position.z+=(48+target.z-camera.position.z)*.025;camera.lookAt(target.x,0,target.z);
+ renderer.render(scene,camera)}
+frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script></body></html>
