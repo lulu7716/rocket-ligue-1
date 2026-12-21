@@ -112,7 +112,36 @@ for(const end of [-1,1]){
   box(.12,.16,9.8,teamMat,end*28.76,5.4,0);
   for(const z of [-19.5,19.5]){box(1.1,8.8,1.1,steel,end*29.2,4.6,z);box(1.8,.3,1.8,teamMat,end*29.2,9.05,z)}
 }
+
 for(const x of [-27,0,27])box(.28,.28,45,steel,x,9.05,0);
+// Tableau géant suspendu au-dessus du rond central.
+const boardBody=box(5.8,2.1,2.1,steel,0,11.1,0);
+function makeScoreScreen(){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;
+ const ctx=canvas.getContext('2d');
+ function draw(){
+  ctx.fillStyle='#061728';ctx.fillRect(0,0,768,256);
+  ctx.fillStyle='#28baff';ctx.fillRect(0,0,12,256);
+  ctx.fillStyle='#ff9148';ctx.fillRect(756,0,12,256);
+  ctx.textAlign='center';ctx.font='bold 42px Arial';ctx.fillStyle='#d9f3ff';ctx.fillText('ROCKET LIGUE',384,58);
+  ctx.font='bold 76px Arial';ctx.fillStyle='#55caff';ctx.fillText(String(scoreB),245,164);
+  ctx.fillStyle='#ffffff';ctx.fillText('-',384,164);
+  ctx.fillStyle='#ff9a50';ctx.fillText(String(scoreO),523,164);
+  ctx.font='bold 25px Arial';ctx.fillStyle='#b8d7e8';ctx.fillText('BLEUS                 ORANGES',384,218);
+  texture.needsUpdate=true;
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const screenMat=new THREE.MeshBasicMaterial({map:texture});
+ for(const side of [-1,1]){
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(5.35,1.72),screenMat);
+  screen.position.set(0,11.1,side*1.07);
+  if(side>0)screen.rotation.y=Math.PI;
+  scene.add(screen);
+ }
+ draw();return draw;
+}
+const drawScoreScreens=makeScoreScreen();
+
 for(const z of [-18.5,18.5])box(56,.22,.22,ledBlue,0,8.65,z);
 // Multi-row stands and crowd on both long sides.
 for(let side of [-1,1]){for(let row=0;row<3;row++){const z=side*(21.7+row*1.35);box(54,.55,1.15,mat(row%2?0x253e55:0x1b3045),0,2.2+row*.72,z);for(let i=0;i<48;i++){const crowd=box(.58,.65+Math.random()*.55,.42,mat([0x28516b,0x4d7186,0x29435b,0x8c644b,0x9d3441,0xc0a15a][(i+row*3)%6]),-25.5+i*1.08,2.8+row*.72,z);crowd.rotation.y=(Math.random()-.5)*.12}}}
@@ -150,9 +179,9 @@ const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){const index=c
 function resetBall(){ballGroup.position.set(0,1.15,0);ballVel.set(0,0,0);ballShadow.position.set(0,-.12,0);ballShadow.scale.setScalar(1)}
 function announce(t,d=1.5){$('announce').textContent=t;announceTimer=d}
 function resetKickoff(){resetBall();cars.forEach(resetCar);kickoffTimer=2.2;announce('ENGAGEZ-VOUS !',1.8)}
-function start(){playing=true;ended=false;paused=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';$('menu').style.display='none';$('play').textContent='LANCER LE MATCH';document.querySelector('.sub').innerHTML='Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b>';$('pause').textContent='Ⅱ';resetKickoff()}
+function start(){playing=true;ended=false;paused=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';drawScoreScreens();$('menu').style.display='none';$('play').textContent='LANCER LE MATCH';document.querySelector('.sub').innerHTML='Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b>';$('pause').textContent='Ⅱ';resetKickoff()}
 $('play').addEventListener('click',start);$('pause').addEventListener('click',()=>{if(!playing)return;paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';announce(paused?'PAUSE':'REPRISE',1.1)});$('reset-car').addEventListener('pointerdown',e=>{e.preventDefault();if(playing)resetCar(cars[0])});
-function score(team){if(goalLocked||!playing)return;goalLocked=true;if(team==='blue')scoreB++;else scoreO++;$('score').textContent=scoreB+' - '+scoreO;announce(team==='blue'?'BUT DES BLEUS !':'BUT DES ORANGES !',2.2);setTimeout(()=>{if(playing)resetKickoff();goalLocked=false},1100)}
+function score(team){if(goalLocked||!playing)return;goalLocked=true;if(team==='blue')scoreB++;else scoreO++;$('score').textContent=scoreB+' - '+scoreO;drawScoreScreens();announce(team==='blue'?'BUT DES BLEUS !':'BUT DES ORANGES !',2.2);setTimeout(()=>{if(playing)resetKickoff();goalLocked=false},1100)}
 const clock=new THREE.Clock();
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function drive(c,dt){c.hitCooldown=Math.max(0,c.hitCooldown-dt);let forward=0,turn=0,boost=false,jump=false;
