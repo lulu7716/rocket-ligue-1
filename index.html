@@ -43,9 +43,19 @@ const circle=new THREE.Mesh(new THREE.RingGeometry(5.95,6.08,64),line);circle.ro
 const dot=new THREE.Mesh(new THREE.CircleGeometry(.18,20),line);dot.rotation.x=-Math.PI/2;dot.position.y=-.09;scene.add(dot);
 lineSeg(0,-16,0,16);
 for(const x of [-26,26]){box(.7,3,34,wall,x,1,0);box(.7,3,34,wall,x,1,0)}
-// side walls and end walls with a gap for each goal
-box(54,2,.7,wall,0,.8,-17);box(54,2,.7,wall,0,.8,17);
-for(const x of [-27,27]){for(const z of [-12,12])box(.7,2,10,wall,x,.8,z)}
+// Arena boards: solid lower barriers and tall transparent safety glass.
+const boardBlue=mat(0x075b91,.38,.35), boardOrange=mat(0x9b481c,.4,.25);
+const glassWall=new THREE.MeshStandardMaterial({color:0x9bdcf5,roughness:.18,metalness:.12,transparent:true,opacity:.16,side:THREE.DoubleSide});
+box(54,2.8,.85,wall,0,1.35,-17);box(54,2.8,.85,wall,0,1.35,17);
+box(54,.16,.95,boardBlue,0,2.82,-17);box(54,.16,.95,boardOrange,0,2.82,17);
+for(const x of [-27,27]){for(const z of [-12,12]){box(.85,2.8,10,wall,x,1.35,z);box(.95,.16,10,z<0?boardBlue:boardOrange,x,2.82,z)}}
+for(const z of [-17,17]){const pane=new THREE.Mesh(new THREE.BoxGeometry(53.8,3.8,.12),glassWall);pane.position.set(0,4.55,z);scene.add(pane)}
+for(const x of [-27,27])for(const z of [-12,12]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.12,3.8,9.8),glassWall);pane.position.set(x,4.55,z);scene.add(pane)}
+// Rounded-looking corner safety rails and bright arena trim.
+for(const x of [-24.8,24.8])for(const z of [-14.8,14.8]){const rail=new THREE.Mesh(new THREE.TorusGeometry(2.15,.12,8,24,Math.PI/2),mat(0x65cfff,.3,.5));rail.rotation.x=Math.PI/2;rail.position.set(x,2.95,z);scene.add(rail)}
+// Penalty areas and goal-box markings.
+for(const x of [-20,20]){lineSeg(x,-9,x,9);lineSeg(x,-9,x<0?-26:26, -9);lineSeg(x,9,x<0?-26:26,9)}
+for(const x of [-20,20]){const arc=new THREE.Mesh(new THREE.RingGeometry(5.2,5.32,48,1,Math.PI/2,Math.PI),line);arc.rotation.x=-Math.PI/2;arc.position.set(x,-.1,0);scene.add(arc)}
 // Goal mouths extend beyond the end line, with visible frames and netting.
 function goal(x,color){const zW=10,depth=5,sign=x<0?-1:1,gm=mat(color,.35,.25);
  const backX=x+sign*depth;box(depth,.18,zW,netmat, (x+backX)/2,1.5,0);
@@ -54,10 +64,13 @@ function goal(x,color){const zW=10,depth=5,sign=x<0?-1:1,gm=mat(color,.35,.25);
  for(let i=0;i<=5;i++){const xx=x+sign*i*depth/5;box(.035,2.8,zW,netmat,xx,1.4,0)}
 }
 goal(-27,0x37bfff);goal(27,0xff963f);
-// arena lights / distant stands
-for(let x of [-1,1])for(let z of [-1,1]){const pole=box(.35,9,.35,mat(0x30475a),x*30,4.2,z*19);const lamp=new THREE.PointLight(0xd8f3ff,35,38);lamp.position.set(x*30,9,z*19);scene.add(lamp)}
-// decorative crowd blocks
-for(let s of [-1,1]){for(let i=0;i<24;i++){const b=box(1.05,1.2+Math.random()*1.5,.7,mat([0x28516b,0x4d7186,0x29435b,0x8c644b][i%4]),-24+i*2,s*20);b.position.y=.2+b.geometry.parameters.height/2}}
+// Stadium lighting rigs, upper trusses and banks of floodlights.
+for(let x of [-1,1])for(let z of [-1,1]){box(.38,10,.38,mat(0x30475a),x*30,4.8,z*20);box(2.8,.28,.7,mat(0x263e52),x*30,9.9,z*20);for(let n=0;n<5;n++){const lamp=new THREE.SpotLight(0xe5f7ff,95,58,.62,.45,1.2);lamp.position.set(x*30+(n-2)*.42,9.7,z*20);lamp.target.position.set(0,0,0);scene.add(lamp,lamp.target)}}
+for(const z of [-20.8,20.8]){box(53,.5,.5,mat(0x21394d),0,3.1,z);box(53,.18,.55,z<0?boardBlue:boardOrange,0,3.45,z)}
+// Multi-row stands and crowd on both long sides.
+for(let side of [-1,1]){for(let row=0;row<3;row++){const z=side*(21.7+row*1.35);box(54,.55,1.15,mat(row%2?0x253e55:0x1b3045),0,2.2+row*.72,z);for(let i=0;i<48;i++){const crowd=box(.58,.65+Math.random()*.55,.42,mat([0x28516b,0x4d7186,0x29435b,0x8c644b,0x9d3441,0xc0a15a][(i+row*3)%6]),-25.5+i*1.08,2.8+row*.72,z);crowd.rotation.y=(Math.random()-.5)*.12}}}
+function sign(x,z,textColor){const panel=box(8,.72,.22,mat(textColor,.35,.3),x,4.2,z);panel.rotation.y=z<0?0:Math.PI}
+sign(-12,-17.35,0x087ec5);sign(12,17.35,0xf07825);
 function makeCar(color,x,z,heading,team,player=false){const root=new THREE.Group();scene.add(root);root.position.set(x,0,z);root.rotation.y=heading;
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.7,.72,1.55),color);body.position.y=.72;body.castShadow=true;root.add(body);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,1.48),color);hood.position.set(.82,1.03,0);hood.castShadow=true;root.add(hood);
@@ -121,7 +134,7 @@ function collide(){for(const c of cars){const p=c.root.position;const dx=ballGro
 }
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035);
  if(playing&&!ended&&!paused){time-=dt;if(time<=0){time=0;playing=false;ended=true;announce(scoreB===scoreO?'MATCH NUL !':scoreB>scoreO?'VICTOIRE DES BLEUS !':'VICTOIRE DES ORANGES !',99);$('menu').style.display='grid';document.querySelector('.sub').innerHTML='Score final : <b>'+scoreB+' - '+scoreO+'</b><br><br>Une revanche ?';$('play').textContent='REJOUER'}
- cars.forEach(drive);collide();ballVel.y-=9.8*dt;ballGroup.position.addScaledVector(ballVel,dt);ballVel.multiplyScalar(Math.pow(.995,dt*60));ballGroup.rotation.x+=ballVel.z*dt/1.15;ballGroup.rotation.z-=ballVel.x*dt/1.15;
+ cars.forEach(c=>drive(c,dt));collide();ballVel.y-=9.8*dt;ballGroup.position.addScaledVector(ballVel,dt);ballVel.multiplyScalar(Math.pow(.995,dt*60));ballGroup.rotation.x+=ballVel.z*dt/1.15;ballGroup.rotation.z-=ballVel.x*dt/1.15;
  if(announceTimer>0){announceTimer-=dt;if(announceTimer<=0)$('announce').textContent=''}
  $('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0');$('fill').style.width=cars[0].boost+'%';
  }
