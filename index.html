@@ -98,10 +98,10 @@ addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys['touch_'+k]=true;try{btn.setPointerCapture(e.pointerId)}catch(_){}};const off=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,off))});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){c.root.position.set(c.team==='blue'?-15:15,c.team==='blue'?0:0,c.player?0:(c.team==='blue'?-8:8));c.root.rotation.y=c.team==='blue'?0:Math.PI;c.vel.set(0,0,0);c.jumpV=0;c.hitCooldown=0;c.grounded=true}
+const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){const index=cars.indexOf(c);const x=index===0?-4:index===1?-22:index===2?4:22;c.root.position.set(x,0,0);c.root.rotation.y=c.team==='blue'?0:Math.PI;c.vel.set(0,0,0);c.jumpV=0;c.hitCooldown=0;c.grounded=true}
 function resetBall(){ballGroup.position.set(0,1.15,0);ballVel.set(0,0,0);ballShadow.position.set(0,-.12,0);ballShadow.scale.setScalar(1)}
 function announce(t,d=1.5){$('announce').textContent=t;announceTimer=d}
-function resetKickoff(){resetBall();cars.forEach(resetCar);cars[1].root.position.z=-8;cars[3].root.position.z=8;announce('ENGAGEZ-VOUS !',1.8)}
+function resetKickoff(){resetBall();cars.forEach(resetCar);announce('ENGAGEZ-VOUS !',1.8)}
 function start(){playing=true;ended=false;paused=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';$('menu').style.display='none';$('play').textContent='LANCER LE MATCH';document.querySelector('.sub').innerHTML='Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b>';$('pause').textContent='Ⅱ';resetKickoff()}
 $('play').addEventListener('click',start);$('pause').addEventListener('click',()=>{if(!playing)return;paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';announce(paused?'PAUSE':'REPRISE',1.1)});$('reset-car').addEventListener('pointerdown',e=>{e.preventDefault();if(playing)resetCar(cars[0])});
 function score(team){if(goalLocked||!playing)return;goalLocked=true;if(team==='blue')scoreB++;else scoreO++;$('score').textContent=scoreB+' - '+scoreO;announce(team==='blue'?'BUT DES BLEUS !':'BUT DES ORANGES !',2.2);setTimeout(()=>{if(playing)resetKickoff();goalLocked=false},1100)}
