@@ -67,6 +67,26 @@ goal(-27,0x37bfff);goal(27,0xff963f);
 // Stadium lighting rigs, upper trusses and banks of floodlights.
 for(let x of [-1,1])for(let z of [-1,1]){box(.38,10,.38,mat(0x30475a),x*30,4.8,z*20);box(2.8,.28,.7,mat(0x263e52),x*30,9.9,z*20);for(let n=0;n<5;n++){const lamp=new THREE.SpotLight(0xe5f7ff,95,58,.62,.45,1.2);lamp.position.set(x*30+(n-2)*.42,9.7,z*20);lamp.target.position.set(0,0,0);scene.add(lamp,lamp.target)}}
 for(const z of [-20.8,20.8]){box(53,.5,.5,mat(0x21394d),0,3.1,z);box(53,.18,.55,z<0?boardBlue:boardOrange,0,3.45,z)}
+// Grand stade : gradins supplémentaires, écrans géants, toiture et rubans LED.
+const steel=mat(0x263e55,.32,.72), roofMat=new THREE.MeshStandardMaterial({color:0x14283d,roughness:.48,metalness:.48,side:THREE.DoubleSide}), ledBlue=mat(0x16bfff,.22,.55), ledOrange=mat(0xff8738,.22,.45), screenMat=new THREE.MeshBasicMaterial({color:0x061a2b});
+for(const side of [-1,1]){
+  box(56,.65,5.2,roofMat,0,9.25,side*23.8);
+  box(56,.18,.22,side<0?ledBlue:ledOrange,0,8.9,side*21.2);
+  for(let x=-26;x<=26;x+=13){box(.42,6.2,.42,steel,x,5.1,side*25.8);box(2.2,.22,5.5,steel,x,8.25,side*23.8)}
+  box(53,.38,.28,side<0?ledBlue:ledOrange,0,5.35,side*20.15);
+  for(let x=-24;x<=24;x+=4){const lamp=new THREE.PointLight(side<0?0x46bfff:0xff9a52,1.5,8);lamp.position.set(x,7.8,side*22);scene.add(lamp)}
+}
+for(const end of [-1,1]){
+  const teamMat=end<0?ledBlue:ledOrange;
+  for(let row=0;row<4;row++){const z=-13.5+row*9;box(1.2,.55,8.4,mat(row%2?0x263f58:0x1b3047),end*31.8,2.4+row*.72,z)}
+  box(.55,4.2,12,steel,end*29.2,7.0,0);
+  box(.18,3.2,9.8,screenMat,end*28.88,7.05,0);
+  box(.12,.16,9.8,teamMat,end*28.76,8.7,0);
+  box(.12,.16,9.8,teamMat,end*28.76,5.4,0);
+  for(const z of [-19.5,19.5]){box(1.1,8.8,1.1,steel,end*29.2,4.6,z);box(1.8,.3,1.8,teamMat,end*29.2,9.05,z)}
+}
+for(const x of [-27,0,27])box(.28,.28,45,steel,x,9.05,0);
+for(const z of [-18.5,18.5])box(56,.22,.22,ledBlue,0,8.65,z);
 // Multi-row stands and crowd on both long sides.
 for(let side of [-1,1]){for(let row=0;row<3;row++){const z=side*(21.7+row*1.35);box(54,.55,1.15,mat(row%2?0x253e55:0x1b3045),0,2.2+row*.72,z);for(let i=0;i<48;i++){const crowd=box(.58,.65+Math.random()*.55,.42,mat([0x28516b,0x4d7186,0x29435b,0x8c644b,0x9d3441,0xc0a15a][(i+row*3)%6]),-25.5+i*1.08,2.8+row*.72,z);crowd.rotation.y=(Math.random()-.5)*.12}}}
 function sign(x,z,textColor){const panel=box(8,.72,.22,mat(textColor,.35,.3),x,4.2,z);panel.rotation.y=z<0?0:Math.PI}
