@@ -144,7 +144,8 @@ const drawScoreScreens=makeScoreScreen();
 
 for(const z of [-18.5,18.5])box(56,.22,.22,ledBlue,0,8.65,z);
 // Multi-row stands and crowd on both long sides.
-for(let side of [-1,1]){for(let row=0;row<3;row++){const z=side*(21.7+row*1.35);box(54,.55,1.15,mat(row%2?0x253e55:0x1b3045),0,2.2+row*.72,z);for(let i=0;i<48;i++){const crowd=box(.58,.65+Math.random()*.55,.42,mat([0x28516b,0x4d7186,0x29435b,0x8c644b,0x9d3441,0xc0a15a][(i+row*3)%6]),-25.5+i*1.08,2.8+row*.72,z);crowd.rotation.y=(Math.random()-.5)*.12}}}
+const crowdMembers=[];let crowdTime=0;
+for(let side of [-1,1]){for(let row=0;row<3;row++){const z=side*(21.7+row*1.35);box(54,.55,1.15,mat(row%2?0x253e55:0x1b3045),0,2.2+row*.72,z);for(let i=0;i<48;i++){const baseY=2.8+row*.72;const crowd=box(.58,.65+Math.random()*.55,.42,mat([0x28516b,0x4d7186,0x29435b,0x8c644b,0x9d3441,0xc0a15a][(i+row*3)%6]),-25.5+i*1.08,baseY,z);crowd.rotation.y=(Math.random()-.5)*.12;crowdMembers.push({mesh:crowd,baseY,phase:Math.random()*Math.PI*2,amount:.07+Math.random()*.09})}}}
 function sign(x,z,textColor){const panel=box(8,.72,.22,mat(textColor,.35,.3),x,4.2,z);panel.rotation.y=z<0?0:Math.PI}
 sign(-12,-17.35,0x087ec5);sign(12,17.35,0xf07825);
 function makeCar(color,x,z,heading,team,player=false){const root=new THREE.Group();scene.add(root);root.position.set(x,0,z);root.rotation.y=heading;
@@ -233,6 +234,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  $('clock').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0');$('fill').style.width=cars[0].boost+'%';
  }
  const player=cars[0].root.position;const target=new THREE.Vector3(player.x*.35,0,player.z*.25);camera.position.x+=(target.x-camera.position.x)*.025;camera.position.z+=(48+target.z-camera.position.z)*.025;camera.lookAt(target.x,0,target.z);
+ crowdTime+=dt;for(let i=0;i<crowdMembers.length;i++){const member=crowdMembers[i];member.mesh.position.y=member.baseY+Math.sin(crowdTime*2.2+member.phase)*member.amount}
  renderer.render(scene,camera)}
 frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 })();
