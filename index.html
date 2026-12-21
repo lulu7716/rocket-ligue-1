@@ -18,7 +18,7 @@
   <button class="touch empty"></button><button class="touch" data-key="forward">▲</button><button class="touch empty"></button>
   <button class="touch" data-key="left">◀</button><button class="touch" data-key="back">▼</button><button class="touch" data-key="right">▶</button>
  </div>
- <div class="actions"><button class="touch reset" data-key="reset">R</button><button class="touch" data-key="jump">↟</button><button class="touch big" data-key="boost">⚡</button></div>
+ <div class="actions"><button class="touch reset" id="reset-car" aria-label="Replacer la voiture">R</button><button class="touch" data-key="jump">↟</button><button class="touch big" data-key="boost">⚡</button></div>
 </div>
 <div id="menu"><div class="panel"><div class="logo">ROCKET <span>LIGUE</span></div><div class="sub">Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b></div><button id="play">LANCER LE MATCH</button><div class="sub" style="font-size:12px;margin:18px 0 0">Jouable au clavier et sur écran tactile.</div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -80,13 +80,13 @@ const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){c.root.positi
 function resetBall(){ballGroup.position.set(0,1.15,0);ballVel.set(0,0,0)}
 function announce(t,d=1.5){$('announce').textContent=t;announceTimer=d}
 function resetKickoff(){resetBall();cars.forEach(resetCar);cars[1].root.position.z=-8;cars[3].root.position.z=8;announce('ENGAGEZ-VOUS !',1.8)}
-function start(){playing=true;ended=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';$('menu').style.display='none';resetKickoff()}
-$('play').addEventListener('click',start);
+function start(){playing=true;ended=false;paused=false;time=180;scoreB=0;scoreO=0;$('score').textContent='0 - 0';$('menu').style.display='none';$('play').textContent='LANCER LE MATCH';document.querySelector('.sub').innerHTML='Du football, mais avec des voitures !<br>Fonce dans le ballon, fais des passes et marque dans le but adverse.<br><br><b>Bleus contre Oranges · 2 contre 2</b>';$('pause').textContent='Ⅱ';resetKickoff()}
+$('play').addEventListener('click',start);$('pause').addEventListener('click',()=>{if(!playing)return;paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';announce(paused?'PAUSE':'REPRISE',1.1)});$('reset-car').addEventListener('pointerdown',e=>{e.preventDefault();if(playing)resetCar(cars[0])});
 function score(team){if(goalLocked||!playing)return;goalLocked=true;if(team==='blue')scoreB++;else scoreO++;$('score').textContent=scoreB+' - '+scoreO;announce(team==='blue'?'BUT DES BLEUS !':'BUT DES ORANGES !',2.2);setTimeout(()=>{if(playing)resetKickoff();goalLocked=false},1100)}
 const clock=new THREE.Clock();
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function drive(c,dt){let forward=0,turn=0,boost=false,jump=false;
- if(c.player){if(down('touch_reset'))resetCar(c);forward=(down('KeyW','ArrowUp','KeyZ','touch_forward')?1:0)-(down('KeyS','ArrowDown','touch_back')?1:0);turn=(down('KeyD','ArrowRight','touch_right')?1:0)-(down('KeyA','ArrowLeft','KeyQ','touch_left')?1:0);boost=down('ShiftLeft','ShiftRight','touch_boost');jump=down('Space','touch_jump')}
+ if(c.player){forward=(down('KeyW','ArrowUp','KeyZ','touch_forward')?1:0)-(down('KeyS','ArrowDown','touch_back')?1:0);turn=(down('KeyD','ArrowRight','touch_right')?1:0)-(down('KeyA','ArrowLeft','KeyQ','touch_left')?1:0);boost=down('ShiftLeft','ShiftRight','touch_boost');jump=down('Space','touch_jump')}
  else {const target=ballGroup.position.clone();if(c.team==='blue')target.x+=7;else target.x-=7;const desired=Math.atan2(-(target.z-c.root.position.z),target.x-c.root.position.x);let diff=((desired-c.root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;turn=clamp(diff*2.2,-1,1);forward=Math.abs(diff)>2.35?-.35:1;boost=c.vel.length()<13&&Math.random()<.008}
  const speed=c.vel.length();const steerFactor=.35+Math.min(speed/10,1)*.7;c.root.rotation.y-=turn*2.25*steerFactor*dt;
  const dir=new THREE.Vector3(Math.cos(c.root.rotation.y),0,-Math.sin(c.root.rotation.y));
