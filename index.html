@@ -138,7 +138,7 @@ function makeScoreScreen(){
   if(side>0)screen.rotation.y=Math.PI;
   scene.add(screen);
  }
- draw();return draw;
+ return draw;
 }
 const drawScoreScreens=makeScoreScreen();
 
@@ -169,6 +169,7 @@ for(let i=0;i<5;i++){const patch=new THREE.Mesh(new THREE.SphereGeometry(.34,12,
 const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(1.35,32),new THREE.MeshBasicMaterial({color:0x06121b,transparent:true,opacity:.28,depthWrite:false}));
 ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=-.12;scene.add(ballShadow);
 const ballVel=new THREE.Vector3(0,0,0);let scoreB=0,scoreO=0,time=180,playing=false,ended=false,paused=false,announceTimer=0,goalLocked=false,kickoffTimer=0;
+drawScoreScreens();
 const keys={};const pressed={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyR'&&playing)resetCar(cars[0])});
 addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys['touch_'+k]=true;try{btn.setPointerCapture(e.pointerId)}catch(_){}};const off=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,off))});
