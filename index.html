@@ -63,7 +63,34 @@ function goal(x,color){const zW=10,depth=5,sign=x<0?-1:1,gm=mat(color,.35,.25);
  for(let i=0;i<=8;i++){const z=-zW/2+i*zW/8;const v=box(depth,.035,.035,netmat,(x+backX)/2,.1,z);v.rotation.y=0}
  for(let i=0;i<=5;i++){const xx=x+sign*i*depth/5;box(.035,2.8,zW,netmat,xx,1.4,0)}
 }
+
 goal(-27,0x37bfff);goal(27,0xff963f);
+// Filets de cages plus lisibles : maillage arrière et côtés.
+for(const end of [-1,1]){
+ for(let y=.35;y<=2.75;y+=.4)box(5,.025,.025,netmat,end*29.5,y,0);
+ for(let z=-4.8;z<=4.8;z+=.6)box(5,.025,.025,netmat,end*29.5,1.5,z);
+ for(const side of [-1,1]){
+  for(let y=.3;y<=2.7;y+=.4)box(5,.025,.025,netmat,end*29.5,y,side*5);
+  for(let xx=0;xx<=5;xx+=.5)box(.025,2.7,.025,netmat,end*(27+xx),1.5,side*5);
+ }
+}
+// Repères de surface : points de penalty et arcs de surface.
+for(const x of [-19,19]){
+ const spot=new THREE.Mesh(new THREE.CircleGeometry(.2,24),line);
+ spot.rotation.x=-Math.PI/2;spot.position.set(x,-.095,0);scene.add(spot);
+ const arc=new THREE.Mesh(new THREE.RingGeometry(7.7,7.84,64,1,Math.PI*.34,Math.PI*.32),line);
+ arc.rotation.x=-Math.PI/2;arc.position.set(x,-.09,0);scene.add(arc);
+}
+// Panneaux LED publicitaires tout autour de la pelouse.
+for(const side of [-1,1]){
+ const z=side*17.65;
+ for(let i=0;i<18;i++){
+  const x=-25.5+i*3;
+  box(2.82,.72,.16,mat(i%3===0?0x0b9bd4:i%3===1?0x173b60:0xd56a2c,.32,.35),x,3.55,z);
+  box(2.55,.055,.18,i%2?ledBlue:ledOrange,x,3.94,z);
+ }
+}
+
 // Stadium lighting rigs, upper trusses and banks of floodlights.
 for(let x of [-1,1])for(let z of [-1,1]){box(.38,10,.38,mat(0x30475a),x*30,4.8,z*20);box(2.8,.28,.7,mat(0x263e52),x*30,9.9,z*20);for(let n=0;n<5;n++){const lamp=new THREE.SpotLight(0xe5f7ff,95,58,.62,.45,1.2);lamp.position.set(x*30+(n-2)*.42,9.7,z*20);lamp.target.position.set(0,0,0);scene.add(lamp,lamp.target)}}
 for(const z of [-20.8,20.8]){box(53,.5,.5,mat(0x21394d),0,3.1,z);box(53,.18,.55,z<0?boardBlue:boardOrange,0,3.45,z)}
