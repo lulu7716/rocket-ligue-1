@@ -76,7 +76,9 @@ for(let i=0;i<5;i++){const patch=new THREE.Mesh(new THREE.SphereGeometry(.34,12,
 const ballVel=new THREE.Vector3(0,0,0);let scoreB=0,scoreO=0,time=180,playing=false,ended=false,paused=false,announceTimer=0,goalLocked=false;
 const keys={};const pressed={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyR'&&playing)resetCar(cars[0])});
 addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys['touch_'+k]=true};const off=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,off))});
+document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys['touch_'+k]=true;try{btn.setPointerCapture(e.pointerId)}catch(_){}};const off=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,off))});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
 const down=(...codes)=>codes.some(c=>keys[c]);function resetCar(c){c.root.position.set(c.team==='blue'?-15:15,c.team==='blue'?0:0,c.player?0:(c.team==='blue'?-8:8));c.root.rotation.y=c.team==='blue'?0:Math.PI;c.vel.set(0,0,0);c.jumpV=0;c.hitCooldown=0;c.grounded=true}
 function resetBall(){ballGroup.position.set(0,1.15,0);ballVel.set(0,0,0)}
 function announce(t,d=1.5){$('announce').textContent=t;announceTimer=d}
